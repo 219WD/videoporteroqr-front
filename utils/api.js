@@ -21,8 +21,8 @@ api.interceptors.request.use(
       if (guestToken) {
         config.headers['x-guest-token'] = guestToken;
       }
-    } catch (error) {
-      log.warn('error getting token from storage:', error);
+    } catch {
+      log.warn('error getting auth state');
     }
     return config;
   },
@@ -32,7 +32,7 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    log.error('error:', error.response?.status, error.message);
+    log.error('api request failed', { status: error.response?.status || null });
 
     if (error.response?.status === 401) {
       AsyncStorage.removeItem('token');

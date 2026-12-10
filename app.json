@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "QR Door",
+    "name": "Albiero Video Portero",
     "slug": "video-portore",
     "version": "1.0.2",
     "scheme": "qrdoor",
@@ -35,6 +35,7 @@
       "bundleIdentifier": "com.albieroseguridad.porteroqr",
       "supportsTablet": true,
       "infoPlist": {
+        "CFBundleDisplayName": "Albiero",
         "NSCameraUsageDescription": "Esta aplicación necesita acceso a la cámara para escanear códigos QR.",
         "ITSAppUsesNonExemptEncryption": false,
         "NSAppTransportSecurity": {

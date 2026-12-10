@@ -17,8 +17,21 @@
       "environment": "preview",
       "distribution": "internal",
       "autoIncrement": true,
+      "ios": {
+        "image": "sdk-54",
+        "simulator": false
+      },
       "android": {
         "buildType": "apk"
+      }
+    },
+    "testflight": {
+      "environment": "preview",
+      "distribution": "store",
+      "autoIncrement": true,
+      "ios": {
+        "image": "sdk-54",
+        "simulator": false
       }
     },
     "production": {
@@ -28,7 +41,20 @@
         "buildType": "app-bundle"
       },
       "ios": {
+        "image": "sdk-54",
         "simulator": false
+      }
+    }
+  },
+  "submit": {
+    "testflight": {
+      "ios": {
+        "ascAppId": "6820197095"
+      }
+    },
+    "production": {
+      "ios": {
+        "ascAppId": "6820197095"
       }
     }
   }

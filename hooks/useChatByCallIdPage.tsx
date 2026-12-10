@@ -1,13 +1,10 @@
 import { AuthContext } from '@/context/AuthContext';
 import { ChatMessage } from '@/types';
 import { CHAT_EVENTS } from '@/utils/chatContract';
-import { createLogger } from '@/utils/logger';
 import { getSocket } from '@/utils/socket';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
-const log = createLogger('useChatByCallIdPage');
 
 export const useChatByCallIdPage = () => {
   const insets = useSafeAreaInsets();
@@ -114,13 +111,7 @@ export const useChatByCallIdPage = () => {
     const currentSocket = socket.connected ? socket : socket.connect();
     currentSocket.emit(
       status === 'read' ? CHAT_EVENTS.MESSAGE_READ : CHAT_EVENTS.MESSAGE_DELIVERED,
-      {
-        conversationId,
-        messageId,
-        role: myRole,
-        sender: myRole,
-        targetRole: myRole === 'host' ? 'guest' : 'host',
-      },
+      { messageId },
     );
   };
 
@@ -163,7 +154,7 @@ export const useChatByCallIdPage = () => {
   };
 
   const emitTyping = (isTyping: boolean) => {
-    socket.emit(CHAT_EVENTS.TYPING, { conversationId, role: 'host', isTyping });
+    socket.emit(CHAT_EVENTS.TYPING, { isTyping });
   };
 
   const handleMessageChange = (value: string) => {
@@ -277,11 +268,6 @@ export const useChatByCallIdPage = () => {
       CHAT_EVENTS.JOIN,
       {
         conversationId,
-        role: 'host',
-        hostId,
-        userId: hostId,
-        hostName,
-        guestName: conversation.guestName,
       },
       (response: any) => {
         if (response?.ok && Array.isArray(response.messages) && response.messages.length > 0) {
@@ -337,11 +323,6 @@ export const useChatByCallIdPage = () => {
     socket.emit(
       CHAT_EVENTS.MESSAGE_SEND,
       {
-        conversationId,
-        hostId,
-        guestName: conversation.guestName,
-        sender: 'host',
-        senderName: hostName,
         text,
       },
       (response: any) => {

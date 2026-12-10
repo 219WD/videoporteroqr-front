@@ -16,8 +16,14 @@ export function getSocket() {
   return socket;
 }
 
-export function connectSocket() {
+export function connectSocket(token) {
   const currentSocket = getSocket();
+  if (token) {
+    if (currentSocket.auth?.token && currentSocket.auth.token !== token && currentSocket.connected) {
+      currentSocket.disconnect();
+    }
+    currentSocket.auth = { protocolVersion: 2, token };
+  }
   if (!currentSocket.connected) {
     currentSocket.connect();
   }

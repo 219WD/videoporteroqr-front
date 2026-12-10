@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useContext, useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AppView from '../../components/AppView';
 import AppModal from '../../components/AppModal';
@@ -10,11 +10,15 @@ import { createLogger } from '../../utils/logger';
 import { DEFAULT_VISITOR_SCHEDULE, VisitorSchedule, useQrPage } from '../../hooks/useQrPage';
 
 export default function ProfileScreen() {
-  const { user, logout } = useContext(AuthContext);
+  const { user, logout, deleteAccount } = useContext(AuthContext);
   const params = useLocalSearchParams<{ setup?: string }>();
   const insets = useSafeAreaInsets();
   const log = createLogger('profile');
   const [logoutModalVisible, setLogoutModalVisible] = useState(false);
+  const [deleteModalVisible, setDeleteModalVisible] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteError, setDeleteError] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
   const { visitorDisplayName, visitorWelcomeMessage, visitorStatus, visitorSchedule, visitorSettingsConfigured, plateInstalledAt, saveVisitorSettings, actionError } = useQrPage();
   const [displayNameDraft, setDisplayNameDraft] = useState(user?.name || '');
   const [welcomeDraft, setWelcomeDraft] = useState(visitorWelcomeMessage);
@@ -53,12 +57,40 @@ export default function ProfileScreen() {
     setLogoutModalVisible(true);
   };
 
+  const openLegalPage = async (url: string) => {
+    try {
+      await Linking.openURL(url);
+    } catch {
+      Alert.alert('No se pudo abrir el enlace', 'Probá nuevamente más tarde.');
+    }
+  };
+
   const confirmLogout = async () => {
     try {
       await logout();
       router.replace('/auth/login');
     } catch (error) {
       log.error('error cerrando sesion:', error);
+    }
+  };
+
+  const confirmDeleteAccount = async () => {
+    if (deletingAccount) return;
+    if (!deletePassword) {
+      setDeleteError('Ingresá tu contraseña actual para confirmar.');
+      return;
+    }
+    setDeletingAccount(true);
+    setDeleteError('');
+    try {
+      await deleteAccount(deletePassword);
+      setDeletePassword('');
+      setDeleteModalVisible(false);
+      router.replace('/auth/login');
+    } catch (error: any) {
+      setDeleteError(error?.response?.data?.error || 'No pudimos completar la eliminación. Podés volver a intentarlo.');
+    } finally {
+      setDeletingAccount(false);
     }
   };
 
@@ -146,6 +178,18 @@ export default function ProfileScreen() {
           <Ionicons name="log-out-outline" size={18} color="#d32f2f" />
           <Text style={styles.logoutButtonText}>Cerrar sesión</Text>
         </TouchableOpacity>
+        <TouchableOpacity style={styles.deleteAccountButton} onPress={() => { setDeleteError(''); setDeleteModalVisible(true); }} accessibilityRole="button">
+          <Text style={styles.deleteAccountText}>Eliminar mi cuenta</Text>
+        </TouchableOpacity>
+        <View style={styles.legalLinks}>
+          <TouchableOpacity onPress={() => void openLegalPage('https://www.albiero.com.ar/politica-privacidad')} accessibilityRole="link">
+            <Text style={styles.legalLinkText}>Política de privacidad</Text>
+          </TouchableOpacity>
+          <Text style={styles.legalSeparator}>·</Text>
+          <TouchableOpacity onPress={() => void openLegalPage('https://www.albiero.com.ar/terminos-y-condiciones')} accessibilityRole="link">
+            <Text style={styles.legalLinkText}>Términos y condiciones</Text>
+          </TouchableOpacity>
+        </View>
       </ScrollView>
       </AppView>
       <AppModal
@@ -158,6 +202,31 @@ export default function ProfileScreen() {
           { label: 'Salir', variant: 'destructive', onPress: confirmLogout },
         ]}
       />
+      <AppModal
+        visible={deleteModalVisible}
+        title="Eliminar mi cuenta"
+        message="Se eliminará tu cuenta y tus datos personales. Tu código QR dejará de funcionar. Los mensajes asociados y los tokens de notificación se eliminarán. Los datos de reportes operativos se anonimizarán. Esta acción no se puede deshacer."
+        onClose={() => { if (!deletingAccount) { setDeleteModalVisible(false); setDeletePassword(''); setDeleteError(''); } }}
+        actions={[
+          { label: 'Cancelar', variant: 'secondary' },
+          { label: deletingAccount ? 'Eliminando…' : 'Eliminar cuenta', variant: 'destructive', keepOpen: true, onPress: confirmDeleteAccount },
+        ]}
+      >
+        <TextInput
+          value={deletePassword}
+          onChangeText={setDeletePassword}
+          secureTextEntry
+          autoCapitalize="none"
+          autoCorrect={false}
+          placeholder="Contraseña actual"
+          placeholderTextColor="#999"
+          style={styles.deletePasswordInput}
+          editable={!deletingAccount}
+          accessibilityLabel="Contraseña actual para confirmar la eliminación"
+        />
+        {deletingAccount ? <ActivityIndicator color="#d32f2f" /> : null}
+        {deleteError ? <Text style={styles.errorText}>{deleteError}</Text> : null}
+      </AppModal>
       <AppModal
         visible={tutorialStep !== null}
         title={`Configurar el timbre · ${(tutorialStep ?? 0) + 1}/3`}
@@ -252,6 +321,12 @@ const styles = StyleSheet.create({
     fontFamily: 'BaiJamjuree-Bold',
     fontSize: 14,
   },
+  deleteAccountButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingVertical: 8 },
+  deleteAccountText: { color: '#9C252B', fontFamily: 'BaiJamjuree', fontSize: 13, textDecorationLine: 'underline' },
+  deletePasswordInput: { minHeight: 46, marginTop: 14, marginBottom: 10, borderRadius: 11, borderWidth: 1, borderColor: '#D9DFE8', backgroundColor: '#FAFAFA', paddingHorizontal: 11, color: '#333', fontFamily: 'BaiJamjuree' },
+  legalLinks: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, paddingVertical: 12 },
+  legalLinkText: { color: '#6B3035', textDecorationLine: 'underline', fontFamily: 'BaiJamjuree', fontSize: 12 },
+  legalSeparator: { color: '#888', fontSize: 12 },
   settingsCard: { padding: 18, borderRadius: 18, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E8E8E8', gap: 8 },
   sectionTitle: { color: '#3D3D3D', fontFamily: 'BaiJamjuree-Bold', fontSize: 17 },
   sectionText: { color: '#666', fontFamily: 'BaiJamjuree', fontSize: 13, lineHeight: 19 },

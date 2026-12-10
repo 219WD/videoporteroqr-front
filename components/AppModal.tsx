@@ -5,6 +5,7 @@ export type AppModalAction = {
   label: string;
   onPress?: () => void | Promise<void>;
   variant?: 'primary' | 'secondary' | 'destructive';
+  keepOpen?: boolean;
 };
 
 type AppModalProps = {
@@ -20,7 +21,7 @@ export default function AppModal({ visible, title, message, children, actions, o
   const modalActions = actions?.length ? actions : [{ label: 'Aceptar' }];
 
   const handleAction = async (action: AppModalAction) => {
-    onClose();
+    if (!action.keepOpen) onClose();
     await action.onPress?.();
   };
 

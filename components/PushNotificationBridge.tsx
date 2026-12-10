@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useRef } from 'react';
+import { useContext, useEffect, useRef } from 'react';
 import { AppState, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
@@ -83,36 +83,27 @@ function navigateFromNotification(data: any) {
   const notificationId = getNotificationId(data);
   const targetConversationId = getConversationId(data);
 
-  log.info('navigate:start', {
-    notificationId,
-    screen: data?.screen || null,
-    conversationId: targetConversationId,
-    params: data?.params || null,
-  });
+  log.info('navigate:start');
 
   if (notificationId && hasSeenNotificationId(notificationId)) {
-    log.info('navigate:skip-seen', { notificationId });
+    log.info('navigate:skip-seen');
     return;
   }
 
   if (notificationId) {
-    log.info('navigate:mark-seen', { notificationId });
+    log.info('navigate:mark-seen');
     markNotificationSeen(notificationId);
   }
 
   const screen = typeof data?.screen === 'string' && data.screen.trim() ? data.screen.trim() : null;
   if (!screen && !targetConversationId) {
-    log.warn('navigate:missing-target', { notificationId });
+    log.warn('navigate:missing-target');
     return false;
   }
 
   if (targetConversationId) {
     router.push(`/chat/${encodeURIComponent(targetConversationId)}`);
-    log.info('navigate:done', {
-      notificationId,
-      pathname: `/chat/${encodeURIComponent(targetConversationId)}`,
-      params: { callId: targetConversationId },
-    });
+    log.info('navigate:done');
     return true;
   }
 
@@ -127,11 +118,7 @@ function navigateFromNotification(data: any) {
     params,
   });
 
-  log.info('navigate:done', {
-    notificationId,
-    pathname,
-    params,
-  });
+  log.info('navigate:done');
 
   return true;
 }
@@ -164,11 +151,7 @@ export default function PushNotificationBridge() {
           return;
         }
 
-        log.info('register:start', {
-          userId: user?.id || null,
-          projectId,
-          platform: Platform.OS,
-        });
+        log.info('register:start', { platform: Platform.OS });
 
         const { status: existingStatus } = await Notifications.getPermissionsAsync();
         let finalStatus = existingStatus;
@@ -214,12 +197,9 @@ export default function PushNotificationBridge() {
           token: expoPushToken,
         };
 
-        log.info('register:done', {
-          userId: user?.id || null,
-          tokenPrefix: expoPushToken.slice(0, 18),
-        });
-      } catch (error: any) {
-        log.warn('register:failed', { message: error?.message || 'unknown-error' });
+        log.info('register:done');
+      } catch {
+        log.warn('register:failed');
         // Keep the bridge non-blocking.
       }
     }
@@ -230,22 +210,15 @@ export default function PushNotificationBridge() {
       const notificationId = getNotificationId(data);
       const responseKey = getResponseIdentity(response, data);
 
-      log.info('response:received', {
-        responseKey,
-        actionIdentifier: actionIdentifier || null,
-        notificationId,
-        screen: data?.screen || null,
-        conversationId: data?.conversationId || data?.callId || data?.params?.callId || null,
-        params: data?.params || null,
-      });
+      log.info('response:received', { hasAction: Boolean(actionIdentifier) });
 
       if (handledResponseKeysRef.current.has(responseKey)) {
-        log.info('response:skip-duplicate', { responseKey });
+        log.info('response:skip-duplicate');
         return;
       }
 
       if (notificationId && hasSeenNotificationId(notificationId)) {
-        log.info('response:skip-seen', { notificationId, responseKey });
+        log.info('response:skip-seen');
         return;
       }
 
@@ -259,12 +232,12 @@ export default function PushNotificationBridge() {
 
       const navigated = navigateFromNotification(data);
       if (!navigated) {
-        log.info('response:skip-no-navigation-target', { responseKey });
+        log.info('response:skip-no-navigation-target');
       }
 
       try {
         await Notifications.clearLastNotificationResponseAsync();
-        log.info('response:cleared-last-response', { responseKey });
+        log.info('response:cleared-last-response');
       } catch {
         // Ignore clearing issues; navigation already happened.
         log.warn('response:clear-failed', { responseKey });
@@ -272,15 +245,13 @@ export default function PushNotificationBridge() {
     }
 
     async function bootstrap() {
-      log.info('bootstrap:start', { userId: user?.id || null, platform: Platform.OS });
+      log.info('bootstrap:start', { platform: Platform.OS });
       await ensureAndroidNotificationChannel();
       await registerPushToken();
 
       const lastResponse = await Notifications.getLastNotificationResponseAsync();
       log.info('bootstrap:last-response', {
         hasLastResponse: Boolean(lastResponse),
-        notificationId: lastResponse ? getNotificationId(extractNotificationData(lastResponse)) : null,
-        screen: lastResponse ? extractNotificationData(lastResponse)?.screen || null : null,
       });
       if (lastResponse) {
         await handleResponse(lastResponse);
@@ -309,20 +280,14 @@ export default function PushNotificationBridge() {
     receivedSubscription = Notifications.addNotificationReceivedListener((notification) => {
       const data = extractNotificationData(notification);
       const notificationId = getNotificationId(data);
-      log.info('received', {
-        notificationId,
-        screen: data?.screen || null,
-        conversationId: data?.conversationId || data?.callId || data?.params?.callId || null,
-      });
+      log.info('received', { hasTarget: Boolean(getConversationId(data)) });
 
       if (notificationId && hasSeenNotificationId(notificationId)) {
-        log.info('received:skip-seen', { notificationId });
+        log.info('received:skip-seen');
         return;
       }
 
-      log.info('received:accepted', {
-        notificationId,
-      });
+      log.info('received:accepted');
     });
 
     responseSubscription = Notifications.addNotificationResponseReceivedListener((response) => {

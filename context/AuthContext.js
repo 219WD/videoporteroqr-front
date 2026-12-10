@@ -1,8 +1,9 @@
 // context/AuthContext.js - auth state and session helpers
-import React, { createContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api } from '../utils/api';
 import { createLogger } from '../utils/logger';
+import { disconnectSocket } from '../utils/socket';
 
 export const AuthContext = createContext();
 const log = createLogger('auth');
@@ -33,7 +34,7 @@ export function AuthProvider({ children }) {
       if (status === 401) {
         log.info('loadUser sesion invalida');
       } else {
-        log.error('loadUser error:', error);
+        log.error('loadUser error', { status });
       }
       await AsyncStorage.removeItem('token');
       setUser(null);
@@ -56,7 +57,7 @@ export function AuthProvider({ children }) {
 
       return data.user;
     } catch (error) {
-      log.error('login error:', error);
+      log.error('login error', { status: error?.response?.status || null });
       throw error;
     }
   }
@@ -80,7 +81,7 @@ export function AuthProvider({ children }) {
 
       return data;
     } catch (error) {
-      log.error('register error:', error);
+      log.error('register error', { status: error?.response?.status || null });
       throw error;
     }
   }
@@ -103,7 +104,7 @@ export function AuthProvider({ children }) {
 
       return data;
     } catch (error) {
-      log.error('registerHost error:', error);
+      log.error('registerHost error', { status: error?.response?.status || null });
       throw error;
     }
   }
@@ -119,7 +120,7 @@ export function AuthProvider({ children }) {
 
       return data;
     } catch (error) {
-      log.error('verifyEmail error:', error);
+      log.error('verifyEmail error', { status: error?.response?.status || null });
       throw error;
     }
   }
@@ -129,7 +130,7 @@ export function AuthProvider({ children }) {
       const { data } = await api.post('/auth/resend-email-otp', { email });
       return data;
     } catch (error) {
-      log.error('resendEmailOtp error:', error);
+      log.error('resendEmailOtp error', { status: error?.response?.status || null });
       throw error;
     }
   }
@@ -139,7 +140,7 @@ export function AuthProvider({ children }) {
       const { data } = await api.post('/auth/forgot-password', { email });
       return data;
     } catch (error) {
-      log.error('forgotPassword error:', error);
+      log.error('forgotPassword error', { status: error?.response?.status || null });
       throw error;
     }
   }
@@ -149,7 +150,7 @@ export function AuthProvider({ children }) {
       const { data } = await api.post('/auth/resend-password-otp', { email });
       return data;
     } catch (error) {
-      log.error('resendPasswordResetOtp error:', error);
+      log.error('resendPasswordResetOtp error', { status: error?.response?.status || null });
       throw error;
     }
   }
@@ -170,19 +171,28 @@ export function AuthProvider({ children }) {
 
       return data;
     } catch (error) {
-      log.error('resetPassword error:', error);
+      log.error('resetPassword error', { status: error?.response?.status || null });
       throw error;
     }
   }
 
-  async function logout() {
+  const logout = useCallback(async () => {
     try {
+      disconnectSocket();
       await AsyncStorage.removeItem('token');
       setUser(null);
       log.info('logout completado');
-    } catch (error) {
-      log.error('logout error:', error);
+    } catch {
+      log.error('logout error');
     }
+  }, []);
+
+  async function deleteAccount(password) {
+    const { data } = await api.delete('/auth/me', { data: { password } });
+    disconnectSocket();
+    await AsyncStorage.multiRemove(['token', 'guestToken']);
+    setUser(null);
+    return data;
   }
 
   const value = {
@@ -197,6 +207,7 @@ export function AuthProvider({ children }) {
     resendPasswordResetOtp,
     resetPassword,
     logout,
+    deleteAccount,
     refreshUser,
   };
 
