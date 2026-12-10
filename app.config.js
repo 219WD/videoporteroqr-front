@@ -1,4 +1,5 @@
 const appJson = require('./app.json');
+const { validateStoreEndpoint } = require('./utils/storeEndpoints');
 
 function requireSecureUrl(name, value) {
   if (typeof value !== 'string' || !value.trim()) {
@@ -22,8 +23,8 @@ module.exports = ({ config }) => {
   delete infoPlist.NSMicrophoneUsageDescription;
 
   if (production) {
-    requireSecureUrl('EXPO_PUBLIC_BACKEND_URL', process.env.EXPO_PUBLIC_BACKEND_URL);
-    requireSecureUrl('EXPO_PUBLIC_SOCKET_URL', process.env.EXPO_PUBLIC_SOCKET_URL);
+    validateStoreEndpoint('EXPO_PUBLIC_BACKEND_URL', process.env.EXPO_PUBLIC_BACKEND_URL);
+    validateStoreEndpoint('EXPO_PUBLIC_SOCKET_URL', process.env.EXPO_PUBLIC_SOCKET_URL);
   } else if (stagingBuild) {
     if (process.env.EXPO_PUBLIC_DEPLOYMENT_ENV !== 'staging') {
       throw new Error(`${profile} builds require EXPO_PUBLIC_DEPLOYMENT_ENV=staging`);
