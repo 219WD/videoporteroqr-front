@@ -13,6 +13,7 @@ import { AuthContext } from "../context/AuthContext";
 import PushNotificationBridge from "../components/PushNotificationBridge";
 import WebSocketBridge from "../components/WebSocketBridge";
 import InAppNotificationHost from "../components/InAppNotificationHost";
+import AppVersionGate from "../components/AppVersionGate";
 import { setupConsoleLogging } from '../utils/logger';
 
 setupConsoleLogging();
@@ -73,10 +74,12 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <StatusBar style="dark" backgroundColor="#FAFFFF" translucent={false} />
       <AuthProvider>
-        <PushNotificationBridge />
-        <WebSocketBridge />
-        <InAppNotificationHost />
-        <AppNavigator appReady={fontsLoaded} />
+        <AppVersionGate>
+          <PushNotificationBridge />
+          <WebSocketBridge />
+          <InAppNotificationHost />
+          <AppNavigator appReady={fontsLoaded} />
+        </AppVersionGate>
       </AuthProvider>
     </SafeAreaProvider>
   );

@@ -13,8 +13,8 @@ function requireSecureUrl(name, value) {
 module.exports = ({ config }) => {
   const expo = appJson.expo;
   const profile = process.env.EAS_BUILD_PROFILE || '';
-  const production = profile === 'production';
-  const stagingBuild = profile === 'preview' || profile === 'testflight';
+  const production = profile === 'production' || profile === 'testflight';
+  const stagingBuild = profile === 'preview';
   const development = profile === 'development';
   const infoPlist = { ...expo.ios.infoPlist };
   delete infoPlist.NSAppTransportSecurity;

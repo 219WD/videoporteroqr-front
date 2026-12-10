@@ -2,7 +2,7 @@
   "expo": {
     "name": "Albiero Video Portero",
     "slug": "video-portore",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "scheme": "qrdoor",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
