@@ -19,8 +19,6 @@ module.exports = ({ config }) => {
   const development = profile === 'development';
   const infoPlist = { ...expo.ios.infoPlist };
   delete infoPlist.NSAppTransportSecurity;
-  delete infoPlist.NSCameraUsageDescription;
-  delete infoPlist.NSMicrophoneUsageDescription;
 
   if (production) {
     validateStoreEndpoint('EXPO_PUBLIC_BACKEND_URL', process.env.EXPO_PUBLIC_BACKEND_URL);
@@ -42,12 +40,7 @@ module.exports = ({ config }) => {
   return {
     ...config,
     ...expo,
-    plugins: expo.plugins.map((plugin) => {
-      if (Array.isArray(plugin) && plugin[0] === 'expo-camera') {
-        return ['expo-camera', { ...plugin[1], cameraPermission: false, microphonePermission: false }];
-      }
-      return plugin;
-    }),
+    plugins: expo.plugins,
     ios: { ...expo.ios, infoPlist },
   };
 };
